@@ -11,7 +11,7 @@ import { cn } from '../lib/utils'
 
 interface KanbanEpicBoardProps {
   onFeatureClick: (feature: Feature) => void
-  onAddFeature: (status: string) => void
+  onAddFeature: (status: string, epic?: string | null) => void
   onMoveFeature: (featureId: string, newStatus: string, newOrder: number) => void
 }
 
