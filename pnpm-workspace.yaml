@@ -1,0 +1,47 @@
+# pnpm settings for this single-package repo (no workspace packages).
+# These settings harden the supply chain. See "Dependency security" in CONTRIBUTING.md.
+
+# Install scripts are blocked by default. Only reviewed packages may run them,
+# and `strictDepBuilds` fails the install if a new, unreviewed package wants to.
+onlyBuiltDependencies:
+  - esbuild
+ignoredBuiltDependencies:
+  # Its postinstall copies or downloads a signing binary. We never sign packages.
+  - '@vscode/vsce-sign'
+strictDepBuilds: true
+
+# Don't resolve versions published less than 7 days ago (in minutes).
+# Most malicious releases are found and removed within this window.
+minimumReleaseAge: 10080
+
+# Fail if a version has weaker publish trust evidence (provenance or trusted
+# publisher) than earlier versions of the same package, which is a common
+# sign of a stolen publish token.
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Reviewed 2026-12-09. Each is an older release, often a backport to an older
+  # version line, published by hand by the package's long-time maintainer after
+  # other releases had provenance. All are exact versions, so later versions are
+  # still checked. Review any new entry before adding it here.
+  - chokidar@4.0.3 # paulmillr, 2024-12
+  - rxjs@7.8.2 # blesh, 2025-02
+  - semver@6.3.1 # npm team backport, 2023-07
+  # Runtime dependency. The compiled bundles differ from 2.6.0 only by the
+  # color-mix regex fix in the maintainer's v2.6.1 GitHub release.
+  - tailwind-merge@2.6.1 # dcastil, 2026-01
+  - undici-types@6.21.0 # matteo.collina, 2024-11, types only
+
+# Transitive dependencies may only come from the registry, not git or tarball URLs.
+blockExoticSubdeps: true
+
+overrides:
+  # Runtime (bundled into the webview)
+  markdown-it@<14.3.3: ^14.3.3
+  linkify-it@<5.0.2: ^5.0.2
+  # Dev tooling
+  mocha>serialize-javascript: ^7.1.3
+  mocha>diff: ^8.0.3
+  postcss-selector-parser@<6.1.5: ^6.1.5
+  cross-spawn@<7.1.2: ^7.1.2
+  glob@<14.0.6: ^14.0.6
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8

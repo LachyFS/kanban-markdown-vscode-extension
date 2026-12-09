@@ -6,9 +6,9 @@ Thanks for your interest in contributing to Kanban Markdown! This guide will hel
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v20.19+ or v22.12+)
+- [Node.js](https://nodejs.org/) (v22.12+)
 - [VS Code](https://code.visualstudio.com/) (v1.85.0+)
-- pnpm
+- pnpm 10. The exact version is pinned (with its hash) in `package.json`. Run `corepack enable` to use it automatically.
 
 ### Setup
 
@@ -69,6 +69,18 @@ src/
 - **Prettier** is configured — single quotes, no semicolons, 100 char line width
 - **2-space indentation**, UTF-8, LF line endings
 - Run `pnpm lint` before submitting a PR
+
+## Dependency Security
+
+`pnpm-workspace.yaml` hardens installs against supply-chain attacks:
+
+- **Install scripts are blocked** except for packages listed in `onlyBuiltDependencies`. If you add a dependency that needs one, the install fails (`strictDepBuilds`). Review what the script does, then add the package to `onlyBuiltDependencies` or `ignoredBuiltDependencies`.
+- **New releases must be at least 7 days old** (`minimumReleaseAge`). If you need a newer version, wait a few days.
+- **Trust downgrades fail the install** (`trustPolicy: no-downgrade`). A version without provenance, published after versions that had it, can mean a stolen publish token. Investigate before adding an exact-version entry to `trustPolicyExclude`.
+- **Dependencies only come from the npm registry.** Git and tarball sources are rejected.
+- **Security fixes for transitive dependencies** go in `overrides`.
+
+CI runs `pnpm audit` and blocks pull requests that add vulnerable dependencies. Releases are built and tested in a job with no secrets, and the publish job only uploads that tested VSIX.
 
 ## Submitting Changes
 

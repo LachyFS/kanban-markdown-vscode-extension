@@ -4,37 +4,53 @@ on:
   push:
     tags:
       - "v*"
+  # Dry run from the Actions tab: builds, tests and packages, but never publishes.
+  workflow_dispatch:
 
-permissions:
-  contents: write
+# Nothing by default. Each job asks only for the permissions it needs.
+permissions: {}
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# Security model:
+# - `build` installs and runs all dependency code, so it gets a read-only token
+#   and no secrets. It uses no cache, so a poisoned cache can't reach a release.
+# - `publish` holds the publishing tokens. It never builds and never runs
+#   install scripts. It publishes the exact VSIX that `build` produced and
+#   tested, with a signed provenance attestation.
+# Third-party actions are pinned to full commit SHAs, because tags can be moved.
 jobs:
-  release:
+  build:
+    name: Build and test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          run_install: false
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - name: Get pnpm store directory
-        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Cache pnpm store
-        uses: actions/cache@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-pnpm-
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Check tag matches package.json version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
+            exit 1
+          fi
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -47,6 +63,12 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      - name: Audit runtime dependencies
+        run: pnpm audit --prod
+
+      - name: Audit all dependencies (high and critical)
+        run: pnpm audit --audit-level high
 
       - name: Build extension (required for integration tests)
         run: pnpm run build:extension
@@ -65,25 +87,72 @@ jobs:
       - name: Integration tests
         run: xvfb-run -a pnpm run test:integration
 
-      - name: Get version from tag
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
-
       - name: Package extension
         run: pnpm run package
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Upload VSIX
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          files: "releases/*.vsix"
-          generate_release_notes: true
+          name: vsix
+          path: releases/*.vsix
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    # Only `v*` tags may deploy to this environment. Keep VSCE_PAT and OVSX_PAT
+    # as secrets of this environment, not repository secrets.
+    environment: release
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # sign the provenance attestation
+      attestations: write # store the provenance attestation
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # The publishing tools come from the same frozen lockfile. No install
+      # script runs in the job that holds the tokens.
+      - name: Install publishing tools
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Download VSIX
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix
+          path: releases
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: releases/*.vsix
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" releases/*.vsix --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
 
       - name: Publish to VS Code Marketplace
-        run: pnpm exec vsce publish --no-dependencies
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: pnpm exec vsce publish --packagePath releases/*.vsix
 
       - name: Publish to Open VSX
-        run: pnpm exec ovsx publish releases/*.vsix
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: pnpm exec ovsx publish --packagePath releases/*.vsix
