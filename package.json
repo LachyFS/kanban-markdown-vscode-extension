@@ -369,7 +369,7 @@
     "lucide-react": "^0.562.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "tailwind-merge": "^2.2.0",
+    "tailwind-merge": "^3.7.3",
     "tiptap-markdown": "^0.9.0",
     "zustand": "^5.0.10"
   }
