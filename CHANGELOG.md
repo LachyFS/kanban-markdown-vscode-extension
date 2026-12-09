@@ -5,6 +5,15 @@ All notable changes to the Kanban Markdown extension will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Harden the dependency supply chain. pnpm 10 now blocks unreviewed install scripts, versions less than 7 days old, provenance downgrades and non-registry sources.
+- Fix all known vulnerabilities in build tooling (`cross-spawn`, `glob`, `minimatch`). Runtime dependencies had none.
+- Split releases into a build job with no secrets and a publish job that uploads the tested VSIX with a signed provenance attestation. All GitHub Actions are pinned to commit SHAs.
+- Stop shipping tests, scripts, docs, build configs and source maps in the VSIX.
+
 ## [1.15.1] - 2026-11-02
 
 ### Fixed
