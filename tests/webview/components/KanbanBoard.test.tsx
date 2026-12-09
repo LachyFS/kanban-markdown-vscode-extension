@@ -58,12 +58,12 @@ function makeFeature(overrides: Partial<Feature> = {}): Feature {
 
 function setup(overrides: {
   onFeatureClick?: (feature: Feature) => void
-  onAddFeature?: (status: string) => void
+  onAddFeature?: (status: string, epic?: string | null) => void
   onMoveFeature?: (featureId: string, newStatus: string, newOrder: number) => void
   epicFilter?: string | null
 } = {}) {
   const onFeatureClick: (feature: Feature) => void = overrides.onFeatureClick ?? vi.fn()
-  const onAddFeature: (status: string) => void     = overrides.onAddFeature   ?? vi.fn()
+  const onAddFeature: (status: string, epic?: string | null) => void = overrides.onAddFeature ?? vi.fn()
   const onMoveFeature: (featureId: string, newStatus: string, newOrder: number) => void = overrides.onMoveFeature ?? vi.fn()
   const user = userEvent.setup()
   render(
@@ -191,6 +191,20 @@ describe('KanbanBoard — onAddFeature', () => {
     await user.click(screen.getByTitle('Add to Backlog'))
     expect(onAddFeature).toHaveBeenCalledOnce()
     expect(onAddFeature).toHaveBeenCalledWith('backlog')
+  })
+
+  it('passes the epic lane when the board is scoped to an epic', async () => {
+    useStore.setState({ columns: DEFAULT_COLUMNS })
+    const { user, onAddFeature } = setup({ epicFilter: 'Payments' })
+    await user.click(screen.getByTitle('Add to Backlog'))
+    expect(onAddFeature).toHaveBeenCalledWith('backlog', 'Payments')
+  })
+
+  it('passes null when the board is scoped to the "no epic" lane', async () => {
+    useStore.setState({ columns: DEFAULT_COLUMNS })
+    const { user, onAddFeature } = setup({ epicFilter: null })
+    await user.click(screen.getByTitle('Add to Backlog'))
+    expect(onAddFeature).toHaveBeenCalledWith('backlog', null)
   })
 })
 

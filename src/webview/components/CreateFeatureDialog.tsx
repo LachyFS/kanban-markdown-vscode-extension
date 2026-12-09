@@ -23,6 +23,7 @@ interface CreateFeatureDialogProps {
     labels: string[]
   }) => void
   initialStatus?: FeatureStatus
+  initialEpic?: string | null
   resourceBaseUri?: string
 }
 
@@ -285,6 +286,7 @@ function CreateFeatureDialogContent({
   onClose,
   onCreate,
   initialStatus,
+  initialEpic,
   resourceBaseUri
 }: CreateFeatureDialogProps) {
   const { cardSettings, columns } = useStore()
@@ -299,7 +301,7 @@ function CreateFeatureDialogContent({
   const [assignee, setAssignee] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [labels, setLabels] = useState<string[]>([])
-  const [epic, setEpic] = useState('')
+  const [epic, setEpic] = useState(initialEpic ?? '')
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const descriptionEditor = useEditor({

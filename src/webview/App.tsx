@@ -32,6 +32,7 @@ function App(): React.JSX.Element {
   const [resourceBaseUri, setResourceBaseUri] = useState<string>()
   const [createFeatureOpen, setCreateFeatureOpen] = useState(false)
   const [createFeatureStatus, setCreateFeatureStatus] = useState<FeatureStatus>('backlog')
+  const [createFeatureEpic, setCreateFeatureEpic] = useState<string | null>(null)
 
   // Editor state
   const contentVersionRef = useRef(0)
@@ -123,6 +124,7 @@ function App(): React.JSX.Element {
           }
           e.preventDefault()
           setCreateFeatureStatus('backlog')
+          setCreateFeatureEpic(null)
           setCreateFeatureOpen(true)
           break
         case 'Escape':
@@ -201,6 +203,7 @@ function App(): React.JSX.Element {
           break
         case 'triggerCreateDialog':
           setCreateFeatureStatus('backlog')
+          setCreateFeatureEpic(null)
           setCreateFeatureOpen(true)
           break
         case 'featureContent': {
@@ -264,8 +267,9 @@ function App(): React.JSX.Element {
     vscode.postMessage({ type: 'startWithAI', agent, permissionMode })
   }
 
-  const handleAddFeatureInColumn = (status: string): void => {
+  const handleAddFeatureInColumn = (status: string, epic?: string | null): void => {
     setCreateFeatureStatus(status as FeatureStatus)
+    setCreateFeatureEpic(epic ?? null)
     setCreateFeatureOpen(true)
   }
 
@@ -379,6 +383,7 @@ function App(): React.JSX.Element {
         onClose={() => setCreateFeatureOpen(false)}
         onCreate={handleCreateFeature}
         initialStatus={createFeatureStatus}
+        initialEpic={createFeatureEpic}
         resourceBaseUri={resourceBaseUri}
       />
 

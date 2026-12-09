@@ -12,7 +12,7 @@ export interface DropTarget {
 
 interface KanbanBoardProps {
   onFeatureClick: (feature: Feature) => void
-  onAddFeature: (status: string) => void
+  onAddFeature: (status: string, epic?: string | null) => void
   onMoveFeature: (featureId: string, newStatus: string, newOrder: number) => void
   /** When set (including `null` for “no epic”), limits the board to that epic swim lane. */
   epicFilter?: string | null
@@ -166,7 +166,9 @@ export function KanbanBoard({ onFeatureClick, onAddFeature, onMoveFeature, epicF
               features={getFilteredFeaturesByStatus(column.id as FeatureStatus, epicFilter)}
               otherColumns={columns.filter((c) => c.id !== column.id)}
               onFeatureClick={onFeatureClick}
-              onAddFeature={onAddFeature}
+              onAddFeature={(status) =>
+                epicFilter === undefined ? onAddFeature(status) : onAddFeature(status, epicFilter)
+              }
               onCollapse={() => handleToggleCollapse(column.id)}
               onMoveAllCards={(targetColumnId) => handleMoveAllCards(column.id, targetColumnId)}
               onArchiveAllCards={column.id === 'done' ? () => handleArchiveAllCards(column.id) : undefined}
