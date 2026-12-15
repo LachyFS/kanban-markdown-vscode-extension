@@ -345,7 +345,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "7.0.1",
     "glob": "^14.0.6",
-    "jsdom": "^28.1.0",
+    "jsdom": "^31.0.1",
     "mocha": "^11.8.0",
     "ovsx": "^1.4.0",
     "postcss": "^8.5.32",
