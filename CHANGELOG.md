@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix all known vulnerabilities in build tooling (`cross-spawn`, `glob`, `minimatch`). Runtime dependencies had none.
 - Split releases into a build job with no secrets and a publish job that uploads the tested VSIX with a signed provenance attestation. All GitHub Actions are pinned to commit SHAs.
 - Stop shipping tests, scripts, docs, build configs and source maps in the VSIX.
+- Update Vite to 6.4.6 for CVE-2026-140097, an actively exploited code execution bug in dev servers reachable over the network. Vite only builds the webview, so published versions of the extension were not affected.
 
 ## [1.15.1] - 2026-11-02
 
